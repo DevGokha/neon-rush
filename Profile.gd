@@ -26,18 +26,22 @@ var bonus := 0
 func _init() -> void:
 	var cfg := ConfigFile.new()
 	var data := {}
+	var import_guest := false
 	if OS.has_feature("web"):
 		var cloud = JSON.parse_string(JavaScriptBridge.get_interface("window").driverJSON())
 		if cloud is Dictionary:
 			driver = cloud.name
 			data = cloud.data
-	if driver.is_empty() and cfg.load(path)==OK:
+			import_guest = cloud.get("importGuest",false)
+	if (driver.is_empty() or import_guest) and cfg.load(path)==OK:
 		for key in FIELDS:
 			data[key] = cfg.get_value("race",key,get(key))
 	for key in FIELDS:
 		set(key,int(data.get(key,get(key))))
 	paint = clampi(paint,0,COLORS.size()-1)
 	refresh_day()
+	if import_guest:
+		store()
 
 func refresh_day(today := int(Time.get_unix_time_from_system()/86400)) -> void:
 	if day != today:

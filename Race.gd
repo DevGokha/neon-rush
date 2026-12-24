@@ -60,6 +60,7 @@ var muted := false
 var soundtrack := AudioStreamPlayer.new()
 var motor := AudioStreamPlayer.new()
 
+var touch_ui := false
 var entry := 0.0
 var player_y: float:
 	get: return 605.0 if rules.kind==RULES.Kind.CHASE else 692.0
@@ -122,6 +123,7 @@ func _ready() -> void:
 	add_child(soundtrack)
 	add_child(motor)
 	if OS.has_feature("web"):
+		touch_ui = JavaScriptBridge.get_interface("window").isRushMobile()
 		JavaScriptBridge.get_interface("window").rushReady()
 	else:
 		entry = 1.0
@@ -248,6 +250,8 @@ func _input(event: InputEvent) -> void:
 		elif mode == Mode.GARAGE and event.keycode in [KEY_LEFT,KEY_RIGHT]:
 			selection = posmod(selection + (1 if event.keycode==KEY_RIGHT else -1),paints.size())
 			queue_redraw()
+	if event is InputEventScreenDrag and mode==Mode.RACING and held.has(event.index):
+		held[event.index] = signf(event.position.x-position.x-240)
 	if event is InputEventScreenTouch or event is InputEventMouseButton:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
 			return
@@ -522,7 +526,8 @@ func menu() -> void:
 		box(x,704,192,54,Color("201d43"))
 		label("GARAGE" if i==0 else "MISSIONS",738,18,WHITE,x+96)
 	if profile.saved:
-		label("A / D   OR HOLD SIDES    ·    SPACE TO BOOST" if rules.kind==0 else RULES.HINT[rules.kind],787,14,SUB)
+		var hint := "HOLD LEFT OR RIGHT   ·   TAP NITRO" if touch_ui else "A / D   OR HOLD SIDES    ·    SPACE TO BOOST"
+		label(hint if rules.kind==0 else RULES.HINT[rules.kind],787,14,SUB)
 
 func mission_panel() -> void:
 	box(-position.x,-position.y,get_viewport_rect().size.x,get_viewport_rect().size.y,Color("070920ed"))
@@ -645,6 +650,14 @@ func _draw() -> void:
 	hud()
 	race_info()
 	draw_set_transform(Vector2.ZERO)
+	if touch_ui:
+		for side in [-1,1]:
+			var x: int = 240+side*148
+			box(x-38,744,76,52,Color("0b1135c9"))
+			for shift in [-5,5]:
+				var tip := Vector2(x+shift+side*4,770)
+				draw_line(tip,tip+Vector2(-side*9,-10),CYAN,3,true)
+				draw_line(tip,tip+Vector2(-side*9,10),CYAN,3,true)
 	draw_rect(BOOST,Color("0b1135df"))
 	box(148,791,184*(nitro/2.5 if nitro>0 else charge/100),4,CYAN)
 	label("BOOST" if nitro>0 else ("NITRO" if charge>=100 else "NITRO %d%%"%int(charge)),777,18,CYAN if charge>=100 or nitro>0 else SUB)

@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=contain">
 <title>Neon Rush</title>
+<meta name="theme-color" content="#080920">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Rush">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="rush-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='cyan' d='M21 5h17L20 59H3zM44 5h17L43 59H26z'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
@@ -34,6 +39,24 @@ button.main{background:#39edff;color:#071028}
 #note{color:#ffb4ae}
 #sync{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:auto;background:#181c3a;color:#ffcf58}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+[hidden]{display:none!important}
+#account.gate{width:min(94vw,415px);max-height:96dvh;padding:12px 23px 18px;
+background:radial-gradient(ellipse at 50% 5%,#402358,transparent 45%),#0b0e26;
+border:1px solid #474166;border-radius:23px;box-shadow:0 16px 65px #03041699}
+#account.gate::backdrop{background:linear-gradient(#080921bf,#090b23f5)}
+.gate #art{width:100%;display:block;margin:0 auto 8px;max-height:24dvh}
+.gate h2{text-align:center;font-size:22px}
+.gate #identity{text-align:center;margin:8px 0 16px}
+#auth label{font-size:14px;font-weight:600;color:#c7d4f3}
+#auth input{font-size:16px;min-height:46px;margin:6px 0 14px}
+#auth input:focus{outline:2px solid #32f6ff}
+#auth button{min-height:48px}
+#switch{border:0;background:transparent;color:#54edff;margin:0}
+#note:empty{display:none}
+#note{font-size:14px;line-height:1.4}
+#hint{margin:0 0 8px;font-size:13px}
+#auth .main{font-style:italic;text-transform:uppercase;letter-spacing:1px}
+@media(max-height:550px){.gate #art,.gate #identity{display:none}.gate h2{font-size:18px;margin:4px 0}}
 </style>
 </head>
 <body>
@@ -76,17 +99,19 @@ button.main{background:#39edff;color:#071028}
 <div id="track"><div id="bar"></div></div><div role="status" id="loading">STARTING ENGINES</div>
 </div>
 <dialog id="account">
-<h2>Driver profile</h2>
+<h2 id="heading" tabindex="-1" autofocus>Driver profile</h2>
 <p id="identity"></p>
 <form id="auth">
-<label>Driver name<input required name="name" autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}" maxlength="24" placeholder="3–24 letters, digits or _"></label>
-<label>Password<input required name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="12+ characters"></label>
-<button class="main" value="login">Sign in</button>
-<button value="register">Create account with guest progress</button>
-<p>Use a unique password. There is no password reset. Signing in loads your existing cloud profile and keeps guest progress separate.</p>
-</form>
-<button id="logout">Sign out</button>
+<label>Driver name<input required name="name" autocomplete="username" autocapitalize="none" spellcheck="false" autocorrect="off" pattern="[a-zA-Z0-9_]{3,24}" maxlength="24" placeholder="Your driver name"></label>
+<label>Password<input required name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="Your password"></label>
+<p id="hint" hidden>Use 3–24 letters, numbers or underscores for your name and a unique password of 12+ characters. Save it as there is no password reset.</p>
 <p id="note" role="alert"></p>
+<button class="main" id="submit" value="login">Sign in</button>
+<button id="switch" type="button">Create account</button>
+</form>
+<button id="retry" hidden>Reconnect</button>
+<button id="logout">Sign out</button>
+<p id="problem" role="alert"></p>
 <button id="dismiss">Back to game</button>
 </dialog>
 <button hidden id="sync"></button>
@@ -100,6 +125,8 @@ async function post(action,body={}){
  return result;
 }
 let driver=null, guest, pending=null, running=false, offline=false;
+const mobile=matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || navigator.maxTouchPoints>1 && navigator.platform==='MacIntel';
+window.isRushMobile=()=>mobile;
 const ready=post('profile').then(value=>driver=value).catch(()=>{offline=true});
 window.driverJSON=()=>JSON.stringify(driver);
 window.saveRace=async function(json){
@@ -122,30 +149,65 @@ window.saveRace=async function(json){
 };
 statusButton.onclick=()=>{if(pending&&!running)window.saveRace(JSON.stringify(pending))};
 window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
+let gated=false;
+function chooseAuth(register){
+ byId('heading').textContent=register?'Create account':'Sign in';
+ byId('submit').value=register?'register':'login';
+ byId('submit').textContent=register?'Create account':'Sign in';
+ byId('switch').textContent=register?'Already registered? Sign in':'Create account';
+ byId('hint').hidden=!register;
+ byId('note').textContent='';
+ const password=form.elements.password;
+ password.autocomplete=register?'new-password':'current-password';
+ password.placeholder=register?'At least 12 characters':'Your password';
+ form.elements.name.placeholder=register?'Choose a driver name':'Your driver name';
+}
+byId('switch').onclick=()=>chooseAuth(byId('submit').value==='login');
+byId('retry').onclick=()=>location.reload();
 window.showDriver=json=>{
  guest=JSON.parse(json);
- byId('identity').textContent=driver?'Signed in as '+driver.name+'. Refresh on your other device to load saved progress.':offline?'Cloud unavailable. Guest mode is active. Reload to reconnect.':'Play on another device with the same account.';
+ gated=mobile&&!driver;
+ dialog.classList.toggle('gate',gated);
+ if(gated)dialog.prepend(byId('art'));
+ chooseAuth(false);
+ if(driver||offline)byId('heading').textContent=driver?'Driver profile':'Connection lost';
+ byId('identity').textContent=driver?'Signed in as '+driver.name+'. Refresh on your other device to load saved progress.':offline?'Connect to the internet and try again.':'Keep your level, cars and challenges in sync.';
  form.hidden=!!driver||offline;
  byId('logout').hidden=!driver;
- byId('note').textContent='';
+ byId('dismiss').hidden=gated;
+ byId('retry').hidden=!offline;
+ byId('problem').textContent='';
  dialog.showModal();
 };
+dialog.oncancel=e=>{if(gated)e.preventDefault()};
 dialog.onclose=()=>{form.reset();byId('canvas').focus()};
 byId('dismiss').onclick=()=>dialog.close();
 byId('logout').onclick=async()=>{
- if(pending){byId('note').textContent='Wait for your progress to sync first.';return}
- try{await post('logout');location.reload()}catch(e){byId('note').textContent=e.message}
+ if(pending){byId('problem').textContent='Wait for your progress to sync first.';return}
+ try{await post('logout');location.reload()}catch(e){byId('problem').textContent=e.message}
 };
 form.onsubmit=async e=>{
  e.preventDefault();
+ const action=byId('submit').value;
  const body=Object.fromEntries(new FormData(form));
- if(e.submitter.value==='register')body.data=guest;
+ if(action==='register')body.data=guest;
  for(const b of form.querySelectorAll('button'))b.disabled=true;
- try{await post(e.submitter.value,body);location.reload()}
- catch(error){byId('note').textContent=error.message;for(const b of form.querySelectorAll('button'))b.disabled=false}
+ byId('note').textContent='Connecting…';
+ try{
+  await post(action,body);
+  if(!gated){location.reload();return}
+  driver=await post('profile');
+  if(!driver)throw Error('Please allow cookies and sign in again.');
+  driver.importGuest=action==='register' && driver.version===0;
+  byId('intro').prepend(byId('art'));
+  gated=false;
+  dialog.close();
+  startGame();
+ }catch(error){byId('note').textContent=error.message}
+ finally{for(const b of form.querySelectorAll('button'))b.disabled=false}
 };
 for(const type of ['keydown','keyup','pointerdown','pointerup','touchstart','touchend'])dialog.addEventListener(type,e=>e.stopPropagation());
-const introStart=performance.now();
+let introStart;
 window.rushReady=()=>{
  byId('bar').style.width='100%';
  setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -153,12 +215,23 @@ window.rushReady=()=>{
  })),Math.max(0,1450-(performance.now()-introStart)));
 };
 </script>
-<script src="$GODOT_URL"></script>
 <script>
-(async()=>{
+ready.then(()=>{
+ if(mobile&&!driver){
+  window.showDriver(JSON.stringify({best:0,wallet:0,owned:1,paint:0,xp:0,day:0,daily:0,awards:0,runs:0}));
+ }else startGame();
+});
+async function startGame(){
+ introStart=performance.now();
  try{
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.onload=resolve;
+   script.onerror=()=>reject(Error('Check your connection.'));
+   script.src='$GODOT_URL';
+   document.head.appendChild(script);
+  });
   const game=new Engine($GODOT_CONFIG);
-  await ready;
   await game.startGame({onProgress(current,total){
    if(!total)return;
    let n=Math.min(99,Math.round(current/total*100));
@@ -166,6 +239,6 @@ window.rushReady=()=>{
    byId('loading').textContent=n===99?'IGNITION':'LOADING  /  '+n+'%';
   }});
  }catch(error){byId('loading').textContent='Could not load the race. Refresh to retry. '+error.message}
-})();
+}
 </script>
 </body></html>

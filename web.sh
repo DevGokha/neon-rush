@@ -20,4 +20,5 @@ fi
 "$HOME/$engine" --headless --import
 timeout 30 "$HOME/$engine" --headless --script test.gd
 "$HOME/$engine" --headless --export-release Web build/index.html
+cp web/app/* build/
 exec python3 web/server.py

@@ -24,9 +24,15 @@ Tap Track (T) to cycle between Neon City, Canyon and Tidal Bay. Tap Mode (C) to 
 
 Open Missions (L) for levels and achievements. Runs award 1 XP per metre, plus 50 XP for each first achievement. Every 500 XP earns a level. The daily goal rotates between distance, coins and passes at midnight UTC and pays 200 XP once. The game uses the device clock and credits progress when you end a run.
 
+## Play on a phone
+
+Open the owner-only preview in Safari or Chrome while signed into the same ChatGPT account. On a new phone, choose **Sign in** or **Create account** before the game downloads. An existing driver session opens the game directly. Registration copies any earlier local guest save on that browser. Sign out by tapping your driver name.
+
+Hold either side to steer, slide your finger across the screen to change direction, and tap Nitro to boost. Use portrait orientation. Add the game to the home screen through Share in Safari or the browser menu in Chrome. This is an online web app. It needs a network connection and private preview access, including when opened from a home-screen icon.
+
 ## Sign-in and sync
 
-Guests keep their progress in browser storage on this site when available. Sign In → Create account copies the current guest profile into a new cloud account. Choose a unique password of at least 12 characters and save it in your password manager. There is no password recovery. Sign in on the same preview URL on your next device. Tap the driver name to sign out.
+Desktop guests keep their progress in browser storage on this site when available. Sign In → Create account copies the current guest profile into a new cloud account. Choose a unique password of at least 12 characters and save it in your password manager. There is no password recovery. Sign in on the same preview URL on your next device. Tap the driver name to sign out.
 
 Finishing a race or choosing End Run saves progress. Garage purchases and paint changes also sync. Wait for Saving to clear before switching devices. Refresh an already-open second device to fetch updates. Simultaneous edits do not merge. If a newer save exists, reload to keep the newer server version. An unfinished run is not transferred.
 
