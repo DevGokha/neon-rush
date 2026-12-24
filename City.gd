@@ -3,10 +3,15 @@ extends Node2D
 func _draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 82
+	draw_rect(Rect2(-2500,-1500,5000,1500),Color("070921"))
 	for y in range(0, 420, 3):
 		draw_rect(Rect2(-2500,y,5000,3), Color("070921").lerp(Color("862784"),pow(y/420.0,2.5)))
 	for i in 380:
 		draw_circle(Vector2(rng.randf_range(-900,1380),rng.randf_range(0,340)),rng.randf_range(.3,1.4),Color("888ad9"))
+	var stars := RandomNumberGenerator.new()
+	stars.seed = 123
+	for i in 390:
+		draw_circle(Vector2(stars.randf_range(-900,1380),stars.randf_range(-340,0)),stars.randf_range(.3,1.4),Color("888ad9"))
 	for r in range(245,85,-5):
 		draw_circle(Vector2(240,352),r,Color("ff366d08"))
 	for y in range(-92,85):
