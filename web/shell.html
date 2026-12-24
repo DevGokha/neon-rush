@@ -61,6 +61,17 @@ border:1px solid #474166;border-radius:23px;box-shadow:0 16px 65px #03041699}
 #install{margin:5px 0;border:1px solid #54669c;background:#171f40;color:#e0ebff;min-height:45px}
 #steps{color:#cce0ff;font-size:15px}
 #install svg{width:18px;height:18px;vertical-align:middle;margin-right:7px}
+#steering{padding:24px;max-height:92dvh;overflow:auto;text-align:center;background:radial-gradient(ellipse at 50% 15%,#26225b,transparent 57%),#0b1029}
+#steering h2{outline:none}
+#roll{width:48px;display:block;margin:12px auto;transform-origin:50% 60%}
+#dial{position:relative;height:7px;margin:22px 6px;background:linear-gradient(90deg,#bc72ff,#384771,#32f6ff);border-radius:8px}
+#dial:before{content:'';position:absolute;left:50%;height:20px;top:-7px;border-left:1px solid #fff}
+#needle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:50%;background:white;box-shadow:0 0 14px cyan}
+#motion-status{min-height:3em;font-size:16px}
+#sensitivity{accent-color:#32f6ff;padding:0;height:34px;margin:0}
+#tuning{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:#c6cdee;margin:0 0 10px}
+#steering button{min-height:46px}
+#steering button:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -102,6 +113,19 @@ border:1px solid #474166;border-radius:23px;box-shadow:0 16px 65px #03041699}
 </svg>
 <div id="track"><div id="bar"></div></div><div role="status" id="loading">STARTING ENGINES</div>
 </div>
+<dialog id="steering" aria-labelledby="steering-title">
+<h2 id="steering-title" tabindex="-1" autofocus>Steering</h2>
+<svg id="roll" viewBox="0 0 54 88" aria-hidden="true"><rect x="3" y="3" width="48" height="82" rx="9" fill="#0c1438" stroke="#32f6ff" stroke-width="4"/><path stroke="#a2a6fa" stroke-width="4" d="M18 77H36"/><path fill="#32f6ff" d="M27 19L42 56 27 49 12 56Z"/></svg>
+<div id="dial"><div id="needle"></div></div>
+<p id="motion-status" role="status"></p>
+<label for="sensitivity">Sensitivity</label>
+<div id="tuning">Gentle<input id="sensitivity" type="range" min="1" max="5" value="3">Quick</div>
+<button id="enable-motion" class="main">Enable tilt</button>
+<button id="calibrate" hidden>Recenter</button>
+<button id="disable-motion" hidden>Switch to touch</button>
+<button id="motion-done">Back to game</button>
+</dialog>
+<script src="steering.js"></script>
 <dialog id="account">
 <h2 id="heading" tabindex="-1" autofocus>Driver profile</h2>
 <p id="identity"></p>

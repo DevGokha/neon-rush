@@ -27,6 +27,13 @@ func run() -> void:
 		assert(game.tilt < 0)
 		game.start()
 		assert(game.tilt == 0 and game.held.is_empty())
+	# A touch must steer without consulting the sensor, even when tilt is enabled.
+	game.tilt_enabled = true
+	game.held[0] = -1
+	game._physics_process(.1)
+	assert(game.car_x == 160)
+	game.tilt_enabled = false
+	game.start()
 	game.rng.seed = 22
 	for i in 119:
 		game._physics_process(1.0/60)

@@ -10,7 +10,7 @@ After exporting the game and copying the app icons, from the project root, prepa
 : "${SITE:?Set SITE to the existing Sites checkout}"
 cp -R web/hosting/{worker,drizzle,build.mjs,package.json,test.mjs} "$SITE/"
 mkdir -p "$SITE/game"
-cp build/{index.html,index.js,index.audio*.js,index.pck,app.webmanifest,sw.js,rush-*.png} "$SITE/game/"
+cp build/{index.html,index.js,index.audio*.js,index.pck,app.webmanifest,sw.js,steering.js,rush-*.png} "$SITE/game/"
 gzip -nc -9 build/index.wasm > "$SITE/game/engine.bin"
 (cd "$SITE" && node build.mjs && node test.mjs)
 ```

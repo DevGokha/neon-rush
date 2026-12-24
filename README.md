@@ -28,7 +28,9 @@ Open Missions (L) for levels and achievements. Runs award 1 XP per metre, plus 5
 
 Open [Neon Rush](https://neon-rush-midnight-circuit.pinkwombat32.chatgpt.site/) in Safari or Chrome. Anyone with the link can play without a ChatGPT account. On a new phone, choose **Sign in** or **Create account** before the game downloads. An existing driver session opens the game directly. Registration copies any earlier local guest save on that browser. Sign out by tapping your driver name.
 
-Hold either side to steer, slide your finger across the screen to change direction, and tap Nitro to boost. Use portrait orientation. Tap Install Neon Rush on the sign-in or profile screen. If the browser does not offer an install prompt, use Share → Add to Home Screen in Safari or the Chrome menu → Add to Home screen → Install. This is an online web app. Launching from the home-screen icon requires internet access.
+Tap **Steering → Enable tilt** and allow motion access if asked. Hold the phone in a comfortable position. The first valid reading sets straight ahead. Test the live meter, adjust sensitivity and tap **Use tilt steering**. Small movements within two degrees are ignored. A larger tilt turns the car faster. You can pause and choose **Steering → Recenter** or **Switch to touch**. Motion readings stay on the phone. Sensitivity is remembered locally. Tilt is enabled per session.
+
+Hold either side to steer manually, slide your finger across the screen to change direction, and tap Nitro to boost. Manual steering takes priority over motion. If readings stop, motion steering returns to neutral after half a second. Run `node web/test_steering.mjs` for sensor checks. Use portrait orientation. Tap Install Neon Rush on the sign-in or profile screen. If the browser does not offer an install prompt, use Share → Add to Home Screen in Safari or the Chrome menu → Add to Home screen → Install. This is an online web app. Launching from the home-screen icon requires internet access.
 
 ## Sign-in and sync
 

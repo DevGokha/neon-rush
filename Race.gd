@@ -61,6 +61,9 @@ var soundtrack := AudioStreamPlayer.new()
 var motor := AudioStreamPlayer.new()
 
 var touch_ui := false
+var steering: JavaScriptObject
+var tilt_enabled := false
+const STEERING_BUTTON := Rect2(120,25,240,56)
 var entry := 0.0
 var player_y: float:
 	get: return 605.0 if rules.kind==RULES.Kind.CHASE else 692.0
@@ -110,7 +113,9 @@ func menu_tap(p: Vector2) -> void:
 		else:
 			rules.kind = (rules.kind+1)%3
 	elif p.y>=700 and p.y<=766:
-		if p.x<240:
+		if touch_ui and p.x>=172 and p.x<308:
+			steering.open()
+		elif p.x<240:
 			garage()
 		else:
 			missions()
@@ -124,6 +129,8 @@ func _ready() -> void:
 	add_child(motor)
 	if OS.has_feature("web"):
 		touch_ui = JavaScriptBridge.get_interface("window").isRushMobile()
+		steering = JavaScriptBridge.get_interface("window").rushSteering
+		touch_ui = touch_ui and steering != null
 		JavaScriptBridge.get_interface("window").rushReady()
 	else:
 		entry = 1.0
@@ -266,6 +273,8 @@ func _input(event: InputEvent) -> void:
 				pause_run()
 			else:
 				held[id] = signf(p.x-240)
+		elif mode==Mode.PAUSED and touch_ui and STEERING_BUTTON.has_point(p):
+			steering.open()
 		elif BUTTON.has_point(p):
 			primary()
 		elif mode == Mode.MENU:
@@ -322,15 +331,23 @@ func collect(items: Array[Vector2], step: float, is_shield: bool) -> void:
 			items.remove_at(i)
 
 func _physics_process(delta: float) -> void:
+	if touch_ui and mode in [Mode.MENU, Mode.PAUSED]:
+		var enabled: bool = steering.enabled()
+		if enabled!=tilt_enabled:
+			tilt_enabled=enabled
+			queue_redraw()
 	if mode != Mode.RACING:
 		return
 	var axis := Input.get_axis("ui_left","ui_right")
 	axis += int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A))
 	for direction in held.values():
 		axis += direction
+	if tilt_enabled and held.is_empty() and is_zero_approx(axis):
+		axis = steering.value()
 	var previous_x := car_x
 	car_x = clampf(car_x+clampf(axis,-1,1)*300*delta,64,416)
-	tilt = move_toward(tilt, signf(car_x-previous_x)*.09, delta*.75)
+	var lean := clampf(axis,-1,1) if car_x!=previous_x else 0.0
+	tilt = move_toward(tilt,lean*.09,delta*.75)
 	elapsed += delta
 	var stage := stage_index()
 	var step := (250+stage*50)*(1.5 if nitro>0 else 1.0)*delta
@@ -521,12 +538,21 @@ func menu() -> void:
 		label(TRACKS[district] if i==0 else RULES.NAMES[rules.kind],591,19,WHITE,x+96)
 	button("PLAY","")
 	box(91,702,298,60,Color("0a0924"))
-	for i in 2:
-		var x := 44+i*200
-		box(x,704,192,54,Color("201d43"))
-		label("GARAGE" if i==0 else "MISSIONS",738,18,WHITE,x+96)
+	if touch_ui:
+		for i in 3:
+			var x := 38+i*136
+			box(x,704,132,54,Color("201d43"))
+			var names := ["GARAGE","TILT ON" if tilt_enabled else "STEERING","MISSIONS"]
+			label(names[i],738,17,CYAN if i==1 else WHITE,x+66)
+	else:
+		for i in 2:
+			var x := 44+i*200
+			box(x,704,192,54,Color("201d43"))
+			label("GARAGE" if i==0 else "MISSIONS",738,18,WHITE,x+96)
 	if profile.saved:
 		var hint := "HOLD LEFT OR RIGHT   ·   TAP NITRO" if touch_ui else "A / D   OR HOLD SIDES    ·    SPACE TO BOOST"
+		if tilt_enabled:
+			hint = "TILT TO STEER    ·    TAP NITRO"
 		label(hint if rules.kind==0 else RULES.HINT[rules.kind],787,14,SUB)
 
 func mission_panel() -> void:
@@ -611,6 +637,9 @@ func stage_index() -> int:
 func results() -> void:
 	var paused := mode == Mode.PAUSED
 	box(-position.x,-position.y,get_viewport_rect().size.x,get_viewport_rect().size.y,Color("06071ae3"))
+	if paused and touch_ui:
+		draw_rect(STEERING_BUTTON,Color("201d43"))
+		label("STEERING  /  TILT" if tilt_enabled else "STEERING",60,20,CYAN)
 	var title := "PAUSED" if paused else ("CRASH!" if rules.result.is_empty() else rules.result)
 	label(title,204,68,CYAN if paused or title in ["VICTORY","ESCAPED"] else PINK)
 	if not paused:
