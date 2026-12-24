@@ -26,17 +26,17 @@ Open Missions (L) for levels and achievements. Runs award 1 XP per metre, plus 5
 
 ## Play on a phone
 
-Open the owner-only preview in Safari or Chrome while signed into the same ChatGPT account. On a new phone, choose **Sign in** or **Create account** before the game downloads. An existing driver session opens the game directly. Registration copies any earlier local guest save on that browser. Sign out by tapping your driver name.
+Open [Neon Rush](https://neon-rush-midnight-circuit.pinkwombat32.chatgpt.site/) in Safari or Chrome. Anyone with the link can play without a ChatGPT account. On a new phone, choose **Sign in** or **Create account** before the game downloads. An existing driver session opens the game directly. Registration copies any earlier local guest save on that browser. Sign out by tapping your driver name.
 
-Hold either side to steer, slide your finger across the screen to change direction, and tap Nitro to boost. Use portrait orientation. Add the game to the home screen through Share in Safari or the browser menu in Chrome. This is an online web app. It needs a network connection and private preview access, including when opened from a home-screen icon.
+Hold either side to steer, slide your finger across the screen to change direction, and tap Nitro to boost. Use portrait orientation. Tap Install Neon Rush on the sign-in or profile screen. If the browser does not offer an install prompt, use Share → Add to Home Screen in Safari or the Chrome menu → Add to Home screen → Install. This is an online web app. Launching from the home-screen icon requires internet access.
 
 ## Sign-in and sync
 
-Desktop guests keep their progress in browser storage on this site when available. Sign In → Create account copies the current guest profile into a new cloud account. Choose a unique password of at least 12 characters and save it in your password manager. There is no password recovery. Sign in on the same preview URL on your next device. Tap the driver name to sign out.
+Desktop guests keep their progress in browser storage on this site when available. Sign In → Create account copies the current guest profile into a new cloud account. Choose a unique password of at least 12 characters and save it in your password manager. There is no password recovery. Sign in at the same game URL on your next device. Tap the driver name to sign out.
 
 Finishing a race or choosing End Run saves progress. Garage purchases and paint changes also sync. Wait for Saving to clear before switching devices. Refresh an already-open second device to fetch updates. Simultaneous edits do not merge. If a newer save exists, reload to keep the newer server version. An unfinished run is not transferred.
 
-The private preview runs web/server.py behind the cloud HTTPS gateway. Accounts, salted password hashes, session hashes and progress live in .private/profiles.sqlite outside the served folder and Git. Sessions last 30 days. A separate checkout has a separate database. Back up that database privately before replacing the environment. This is a private prototype with client-reported scores and a shared sign-in rate limit. Keep it behind private access. Run `python3 web/test_server.py` to test synchronization with temporary accounts.
+The public game uses the [Sites deployment](web/hosting/README.md) with a separate database. Only the development preview runs web/server.py behind the cloud HTTPS gateway. Accounts, salted password hashes, session hashes and progress live in .private/profiles.sqlite outside the served folder and Git. Sessions last 30 days. A separate checkout has a separate database. Back up that database privately before replacing the environment. This is a private prototype with client-reported scores and a shared sign-in rate limit. Keep it behind private access. Run `python3 web/test_server.py` to test synchronization with temporary accounts.
 
 ## Continue from another computer
 

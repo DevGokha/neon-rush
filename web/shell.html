@@ -57,6 +57,10 @@ border:1px solid #474166;border-radius:23px;box-shadow:0 16px 65px #03041699}
 #hint{margin:0 0 8px;font-size:13px}
 #auth .main{font-style:italic;text-transform:uppercase;letter-spacing:1px}
 @media(max-height:550px){.gate #art,.gate #identity{display:none}.gate h2{font-size:18px;margin:4px 0}}
+#heading:focus{outline:none}
+#install{margin:5px 0;border:1px solid #54669c;background:#171f40;color:#e0ebff;min-height:45px}
+#steps{color:#cce0ff;font-size:15px}
+#install svg{width:18px;height:18px;vertical-align:middle;margin-right:7px}
 </style>
 </head>
 <body>
@@ -112,11 +116,38 @@ border:1px solid #474166;border-radius:23px;box-shadow:0 16px 65px #03041699}
 <button id="retry" hidden>Reconnect</button>
 <button id="logout">Sign out</button>
 <p id="problem" role="alert"></p>
+<button type="button" id="install" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>Install Neon Rush</button>
+<p id="steps" hidden role="status"></p>
 <button id="dismiss">Back to game</button>
 </dialog>
 <button hidden id="sync"></button>
 <script>
 const byId=id=>document.getElementById(id);
+let promptEvent=null;
+const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+const install=byId('install'), steps=byId('steps');
+install.hidden=!!standalone();
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();
+ promptEvent=event;
+ install.hidden=!!standalone();
+});
+window.addEventListener('appinstalled',()=>{install.hidden=true;steps.hidden=true;promptEvent=null});
+install.onclick=async()=>{
+ if(promptEvent){
+  const event=promptEvent;
+  promptEvent=null;
+  try{
+   await event.prompt();
+   if((await event.userChoice).outcome==='accepted'){install.hidden=true;steps.hidden=true;return}
+  }catch{}
+ }
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ steps.textContent=apple?'Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.':'Open this page in Chrome. Tap the browser menu, then Install app or Add to Home screen. You can also play in your browser.';
+ steps.hidden=false;
+ steps.scrollIntoView({block:'nearest'});
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 const dialog=byId('account'),form=byId('auth'),statusButton=byId('sync');
 async function post(action,body={}){
  const response=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Rush':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
@@ -165,6 +196,7 @@ function chooseAuth(register){
 byId('switch').onclick=()=>chooseAuth(byId('submit').value==='login');
 byId('retry').onclick=()=>location.reload();
 window.showDriver=json=>{
+ steps.hidden=true;
  guest=JSON.parse(json);
  gated=mobile&&!driver;
  dialog.classList.toggle('gate',gated);

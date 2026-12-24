@@ -1,6 +1,9 @@
 {
  "name":"Neon Rush – Midnight Circuit",
  "short_name":"Neon Rush",
+ "id":"/",
+ "description":"Race through neon streets, escape the patrol and beat your rival.",
+ "categories":["games","entertainment"],
  "start_url":"./",
  "scope":"./",
  "display":"standalone",
