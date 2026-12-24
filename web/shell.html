@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Neon Rush</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='cyan' d='M21 5h17L20 59H3zM44 5h17L43 59H26z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;background:#06071a;color:white;font:16px system-ui}
+canvas{display:block;outline:none;touch-action:none}
+#intro{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 55%,#581e67,transparent 57%),linear-gradient(#05051a,#181143 58%,#06051a 58%);transition:opacity .38s;pointer-events:none}
+#intro:before{content:'';position:absolute;inset:58% 0 0;background:repeating-linear-gradient(0deg,transparent 0 32px,#41266b 33px,transparent 35px);mask-image:linear-gradient(#000,transparent);animation:road .55s linear infinite}
+@keyframes road{to{background-position:0 35px}}
+#art{width:min(96vw,108vh,840px);overflow:visible;z-index:1}
+#coupe{animation:arrive 1.2s cubic-bezier(.15,.8,.22,1) both}
+@keyframes arrive{from{transform:translateX(-850px)}80%{transform:translateX(14px)}to{transform:none}}
+#bodywork{animation:ride .43s ease-in-out infinite alternate}
+@keyframes ride{to{transform:translateY(-2px)}}
+.streak{stroke-dasharray:120 240;animation:dash .8s linear infinite}
+@keyframes dash{to{stroke-dashoffset:360}}
+.wheel{transform-box:fill-box;transform-origin:center;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#track{width:min(62vw,340px);height:4px;overflow:hidden;background:#34305c;border-radius:4px;z-index:1}
+#bar{height:100%;width:2%;background:linear-gradient(90deg,#b571ff,#32f6ff);transition:width .25s}
+#loading{margin:18px 20px;text-align:center;font:bold 12px system-ui;letter-spacing:3px;color:#d6dbff;z-index:1}
+dialog{background:#0c1029;color:white;border:1px solid #524675;border-radius:18px;width:min(92%,405px);padding:26px;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#04061adb;backdrop-filter:blur(7px)}
+h2{margin:0 0 15px;font:italic 1000 28px system-ui;text-transform:uppercase}
+p{color:#c6cdee;font-size:14px;line-height:1.5}
+input,button{font:inherit;width:100%;background:#191e42;border:1px solid #403b68;border-radius:9px;color:white;padding:12px;margin:5px 0}
+button{font-weight:800;cursor:pointer}
+button.main{background:#39edff;color:#071028}
+#note{color:#ffb4ae}
+#sync{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:auto;background:#181c3a;color:#ffcf58}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="intro">
+<svg id="art" viewBox="0 0 800 425" xmlns="http://www.w3.org/2000/svg" aria-label="Neon Rush">
+<defs>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fbffff"/><stop offset=".25" stop-color="#15e8fc"/><stop offset=".56" stop-color="#0086c9"/><stop offset=".6" stop-color="#143688"/><stop offset=".94" stop-color="#0e2059"/><stop offset="1" stop-color="#47efff"/></linearGradient>
+ <linearGradient id="glass"><stop stop-color="#491664"/><stop offset=".4" stop-color="#140c35"/><stop offset=".9" stop-color="#074583"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#73faff"/><stop offset="1" stop-color="#0095ff" stop-opacity="0"/></radialGradient>
+ <g id="tire">
+ <circle r="50" fill="#06061a" stroke="#09172e" stroke-width="5"/>
+ <circle r="37" fill="#131637" stroke="#94faff" stroke-width="3"/>
+ <g class="wheel" fill="none" stroke="#6685be" stroke-width="14"><circle r="22" stroke-dasharray="9 8.28"/></g>
+ <circle r="10" fill="#061023" stroke="#ff4587" stroke-width="3"/>
+ </g>
+</defs>
+<g text-anchor="middle" font-family="Arial,sans-serif" font-weight="1000" font-style="italic">
+<text x="400" y="110" font-size="92" letter-spacing="-5" fill="#ffffff">NEON <tspan fill="#3afaff">RUSH</tspan></text>
+<text x="400" y="151" font-size="15" letter-spacing="9" fill="#f7ade3">MIDNIGHT CIRCUIT</text>
+</g>
+<path d="M0 273H800M70 317H720M180 374H720" stroke="#fb3184" stroke-width="3" class="streak"/>
+<path d="M-20 305H790M60 353H830" stroke="#37eaff" stroke-width="2" class="streak" style="animation-duration:.46s"/>
+<g id="coupe">
+<ellipse cx="400" cy="382" rx="330" ry="20" fill="url(#light)"/>
+<g id="bodywork">
+<path d="M125 340L108 283L174 271L297 221Q363 204 430 220L535 270L649 288L702 314L695 357L668 362Q635 270 545 355H288Q240 270 165 354Z" fill="url(#metal)" stroke="#36f9ff" stroke-width="3"/>
+<path d="M243 267L314 229Q374 215 428 228L506 267Z" fill="url(#glass)" stroke="#131746" stroke-width="5"/>
+<path d="M326 224L318 270H331L341 222M392 219L457 268H471L407 221" fill="#152048"/>
+<path d="M101 262H204L200 270H157V283H141V270H101Z" fill="#121334" stroke="#d07dff" stroke-width="2"/>
+<path d="M280 293L556 280L512 301L292 338L334 308Z" fill="#123989"/>
+<path d="M277 350L539 333L520 355H277Z" fill="#051630"/>
+<path d="M116 291L178 286L168 301H117Z" fill="#ff2861"/><path d="M117 293L170 290" stroke="#fff" stroke-width="4"/>
+<path d="M622 299L680 307L699 317L644 312Z" fill="white"/><path d="M700 316L800 287V332Z" fill="#88faff" opacity=".32"/>
+<path d="M670 330H699L693 347H652Z" fill="#061032"/>
+</g>
+<use href="#tire" x="225" y="336"/><use href="#tire" x="596" y="336"/>
+</g>
+</svg>
+<div id="track"><div id="bar"></div></div><div role="status" id="loading">STARTING ENGINES</div>
+</div>
+<dialog id="account">
+<h2>Driver profile</h2>
+<p id="identity"></p>
+<form id="auth">
+<label>Driver name<input required name="name" autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}" maxlength="24" placeholder="3–24 letters, digits or _"></label>
+<label>Password<input required name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="12+ characters"></label>
+<button class="main" value="login">Sign in</button>
+<button value="register">Create account with guest progress</button>
+<p>Use a unique password. There is no password reset. Signing in loads your existing cloud profile and keeps guest progress separate.</p>
+</form>
+<button id="logout">Sign out</button>
+<p id="note" role="alert"></p>
+<button id="dismiss">Back to game</button>
+</dialog>
+<button hidden id="sync"></button>
+<script>
+const byId=id=>document.getElementById(id);
+const dialog=byId('account'),form=byId('auth'),statusButton=byId('sync');
+async function post(action,body={}){
+ const response=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Rush':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+ const result=await response.json();
+ if(!response.ok)throw Error(result);
+ return result;
+}
+let driver=null, guest, pending=null, running=false, offline=false;
+const ready=post('profile').then(value=>driver=value).catch(()=>{offline=true});
+window.driverJSON=()=>JSON.stringify(driver);
+window.saveRace=async function(json){
+ if(!driver)return;
+ pending=JSON.parse(json);
+ if(running)return;
+ running=true;
+ statusButton.hidden=false;
+ statusButton.textContent='Saving…';
+ try{
+  while(pending){
+   const data=pending;
+   driver.version=await post('save',{data,name:driver.name,version:driver.version});
+   driver.data=data;
+   if(pending===data)pending=null;
+  }
+  statusButton.hidden=true;
+ }catch(e){statusButton.textContent='Unsaved • '+e.message+' • Retry'}
+ finally{running=false}
+};
+statusButton.onclick=()=>{if(pending&&!running)window.saveRace(JSON.stringify(pending))};
+window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
+window.showDriver=json=>{
+ guest=JSON.parse(json);
+ byId('identity').textContent=driver?'Signed in as '+driver.name+'. Refresh on your other device to load saved progress.':offline?'Cloud unavailable. Guest mode is active. Reload to reconnect.':'Play on another device with the same account.';
+ form.hidden=!!driver||offline;
+ byId('logout').hidden=!driver;
+ byId('note').textContent='';
+ dialog.showModal();
+};
+dialog.onclose=()=>{form.reset();byId('canvas').focus()};
+byId('dismiss').onclick=()=>dialog.close();
+byId('logout').onclick=async()=>{
+ if(pending){byId('note').textContent='Wait for your progress to sync first.';return}
+ try{await post('logout');location.reload()}catch(e){byId('note').textContent=e.message}
+};
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const body=Object.fromEntries(new FormData(form));
+ if(e.submitter.value==='register')body.data=guest;
+ for(const b of form.querySelectorAll('button'))b.disabled=true;
+ try{await post(e.submitter.value,body);location.reload()}
+ catch(error){byId('note').textContent=error.message;for(const b of form.querySelectorAll('button'))b.disabled=false}
+};
+for(const type of ['keydown','keyup','pointerdown','pointerup','touchstart','touchend'])dialog.addEventListener(type,e=>e.stopPropagation());
+const introStart=performance.now();
+window.rushReady=()=>{
+ byId('bar').style.width='100%';
+ setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const el=byId('intro');el.style.opacity=0;setTimeout(()=>el.remove(),450);
+ })),Math.max(0,1450-(performance.now()-introStart)));
+};
+</script>
+<script src="$GODOT_URL"></script>
+<script>
+(async()=>{
+ try{
+  const game=new Engine($GODOT_CONFIG);
+  await ready;
+  await game.startGame({onProgress(current,total){
+   if(!total)return;
+   let n=Math.min(99,Math.round(current/total*100));
+   byId('bar').style.width=n+'%';
+   byId('loading').textContent=n===99?'IGNITION':'LOADING  /  '+n+'%';
+  }});
+ }catch(error){byId('loading').textContent='Could not load the race. Refresh to retry. '+error.message}
+})();
+</script>
+</body></html>

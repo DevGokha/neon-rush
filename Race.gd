@@ -1,6 +1,6 @@
 extends Node2D
 
-enum Mode { MENU, RACING, PAUSED, CRASH, GARAGE }
+enum Mode { MENU, RACING, PAUSED, CRASH, GARAGE, MISSIONS }
 const CYAN := Color("32f6ff")
 const PINK := Color("ff3381")
 const DARK := Color("090c27")
@@ -48,7 +48,84 @@ var rng := RandomNumberGenerator.new()
 var city := CITY.new()
 var hud_shift := Vector2.ZERO
 
+const RULES := preload("res://Pursuit.gd")
+const TRACKS := ["NEON CITY","CANYON","TIDAL BAY"]
+const BOOST := Rect2(148,744,184,52)
+var rules := RULES.new()
+var district := 0
+var nitro := 0.0
+var charge := 100.0
+var used := false
+var muted := false
+var soundtrack := AudioStreamPlayer.new()
+var motor := AudioStreamPlayer.new()
+
+var entry := 0.0
+var player_y: float:
+	get: return 605.0 if rules.kind==RULES.Kind.CHASE else 692.0
+
+func sound() -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	if not muted and not soundtrack.playing:
+		soundtrack.play()
+	if not muted and mode==Mode.RACING:
+		if not motor.playing:
+			motor.play()
+	else:
+		motor.stop()
+	if muted:
+		soundtrack.stop()
+	soundtrack.volume_db = -11 if mode==Mode.RACING else -17
+
+func boost() -> void:
+	if mode==Mode.RACING and charge>=100 and nitro<=0:
+		charge = 0
+		nitro = 2.5
+		used = true
+		feedback("NITRO")
+
+func missions() -> void:
+	profile.refresh_day()
+	mode = Mode.MISSIONS
+	queue_redraw()
+
+func menu_tap(p: Vector2) -> void:
+	var header := p-hud_shift*.7
+	if header.y>=0 and header.y<68:
+		if p.x<174:
+			if OS.has_feature("web"):
+				JavaScriptBridge.get_interface("window").showDriver(profile.snapshot())
+			else:
+				missions()
+		elif p.x>390:
+			muted = not muted
+			sound()
+		else:
+			missions()
+	elif p.y>542 and p.y<611:
+		if p.x<240:
+			district = (district+1)%TRACKS.size()
+		else:
+			rules.kind = (rules.kind+1)%3
+	elif p.y>=700 and p.y<=766:
+		if p.x<240:
+			garage()
+		else:
+			missions()
+	queue_redraw()
+
 func _ready() -> void:
+	soundtrack.stream = preload("res://audio/night.ogg")
+	motor.stream = preload("res://audio/engine.ogg")
+	motor.volume_db = -2
+	add_child(soundtrack)
+	add_child(motor)
+	if OS.has_feature("web"):
+		JavaScriptBridge.get_interface("window").rushReady()
+	else:
+		entry = 1.0
+		create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_method(animate_entry,1.0,0.0,1.1)
 	city.show_behind_parent = true
 	add_child(city)
 	asphalt.shader = preload("res://Highway.gdshader")
@@ -68,6 +145,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(layout)
 	layout()
 
+func animate_entry(value: float) -> void:
+	entry = value
+	queue_redraw()
+
 func layout() -> void:
 	position = (get_viewport_rect().size - Vector2(480,800))*.5
 	hud_shift.y = -minf(position.y,110)
@@ -78,6 +159,11 @@ func layout() -> void:
 	queue_redraw()
 
 func start() -> void:
+	rules.reset()
+	charge = 100
+	nitro = 0
+	used = false
+	asphalt.set_shader_parameter("district",district)
 	elapsed = 0
 	metres = 0
 	car_x = 190
@@ -98,11 +184,13 @@ func start() -> void:
 	traffic.clear()
 	held.clear()
 	mode = Mode.RACING
+	sound()
 	queue_redraw()
 
 func pause_run() -> void:
 	held.clear()
 	mode = Mode.PAUSED if mode == Mode.RACING else Mode.RACING
+	sound()
 	queue_redraw()
 
 func _notification(what: int) -> void:
@@ -124,6 +212,7 @@ func garage() -> void:
 
 func primary() -> void:
 	match mode:
+		Mode.MISSIONS: home()
 		Mode.GARAGE:
 			profile.equip(selection)
 			queue_redraw()
@@ -132,6 +221,21 @@ func primary() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_M:
+			muted = not muted
+			sound()
+			queue_redraw()
+			return
+		if mode==Mode.RACING and event.keycode==KEY_SPACE:
+			boost()
+			return
+		if mode==Mode.MENU:
+			if event.keycode==KEY_T:
+				menu_tap(Vector2(120,570))
+			elif event.keycode==KEY_C:
+				menu_tap(Vector2(350,570))
+			elif event.keycode==KEY_L:
+				missions()
 		if event.keycode == KEY_ESCAPE:
 			if mode in [Mode.RACING, Mode.PAUSED]:
 				pause_run()
@@ -152,17 +256,18 @@ func _input(event: InputEvent) -> void:
 		if not event.pressed:
 			held.erase(id)
 		elif mode == Mode.RACING:
-			if PAUSE.has_point(p-hud_shift):
+			if BOOST.has_point(p):
+				boost()
+			elif PAUSE.has_point(p-hud_shift):
 				pause_run()
 			else:
 				held[id] = signf(p.x-240)
 		elif BUTTON.has_point(p):
 			primary()
+		elif mode == Mode.MENU:
+			menu_tap(p)
 		elif SECONDARY.has_point(p):
-			if mode == Mode.MENU:
-				garage()
-			else:
-				home()
+			home()
 		elif mode == Mode.GARAGE and Rect2(60,480,360,90).has_point(p):
 			selection = int((p.x-60)/90)
 			queue_redraw()
@@ -174,6 +279,8 @@ func finish() -> void:
 	if mode not in [Mode.RACING,Mode.PAUSED]:
 		return
 	mode = Mode.CRASH
+	sound()
+	profile.reward(int(metres),coins,overtakes,close_calls,used,rules.result=="ESCAPED",rules.result=="VICTORY")
 	record = score()>best
 	profile.best = maxi(best,score())
 	profile.wallet += coins
@@ -198,7 +305,7 @@ func spawn_wave() -> void:
 func collect(items: Array[Vector2], step: float, is_shield: bool) -> void:
 	for i in range(items.size()-1,-1,-1):
 		items[i].y += step
-		var gap := (items[i]-Vector2(car_x,692)).abs()
+		var gap := (items[i]-Vector2(car_x,player_y)).abs()
 		if gap.x<35 and gap.y<52:
 			items.remove_at(i)
 			if is_shield:
@@ -222,7 +329,11 @@ func _physics_process(delta: float) -> void:
 	tilt = move_toward(tilt, signf(car_x-previous_x)*.09, delta*.75)
 	elapsed += delta
 	var stage := stage_index()
-	var step := (250+stage*50)*delta
+	var step := (250+stage*50)*(1.5 if nitro>0 else 1.0)*delta
+	nitro = maxf(0,nitro-delta)
+	if nitro<=0:
+		charge = minf(100,charge+delta*12.5)
+	motor.pitch_scale = .9+.12*stage+(.44 if nitro>0 else 0.0)
 	offset = fmod(offset+step,19200)
 	asphalt.set_shader_parameter("travel",offset)
 	shield = maxf(0,shield-delta)
@@ -237,7 +348,7 @@ func _physics_process(delta: float) -> void:
 	for i in range(traffic.size()-1,-1,-1):
 		var previous_y := traffic[i].y
 		traffic[i].y += step
-		var gap := (traffic[i]-Vector2(car_x,692)).abs()
+		var gap := (traffic[i]-Vector2(car_x,player_y)).abs()
 		if gap.x<40 and gap.y<76:
 			if shield > 0:
 				shield = 0
@@ -246,7 +357,7 @@ func _physics_process(delta: float) -> void:
 				continue
 			finish()
 			break
-		if traffic[i].y >= 768 and previous_y < 768:
+		if traffic[i].y >= player_y+76 and previous_y < player_y+76:
 			if gap.x < 65:
 				close_calls += 1
 				feedback("CLOSE  +100")
@@ -256,6 +367,8 @@ func _physics_process(delta: float) -> void:
 					feedback("PASS  +20")
 		if traffic[i].y>860+position.y:
 			traffic.remove_at(i)
+	if mode==Mode.RACING and rules.update(delta,elapsed,metres,car_x,nitro>0,traffic):
+		finish()
 	queue_redraw()
 
 func box(x: float,y: float,w: float,h: float,c: Color) -> void:
@@ -271,13 +384,13 @@ func poly(points: Array,c: Color) -> void:
 	draw_colored_polygon(vertices,c)
 
 func hero(paint: Color) -> void:
-	draw_set_transform(Vector2(240,480))
+	var center := Vector2(240+entry*500,480)
 	for i in 16:
-		draw_set_transform(Vector2(240,519),0,Vector2(1,.14))
+		draw_set_transform(center+Vector2(0,39),0,Vector2(1,.14))
 		draw_circle(Vector2.ZERO,180-i*6,Color(paint,.07))
-	draw_set_transform(Vector2(240,480))
+	draw_set_transform(center)
 	for side in [-1,1]:
-		draw_set_transform(Vector2(240,480),0,Vector2(side,1))
+		draw_set_transform(center,0,Vector2(side,1))
 		box(90,0,44,42,Color.BLACK)
 		poly([0,-79,68,-76,84,-69,111,-31,132,-24,142,-7,136,26,92,34,0,34],paint)
 		poly([0,-74,67,-71,78,-66,103,-32,0,-32],DARK)
@@ -298,7 +411,7 @@ func hero(paint: Color) -> void:
 		box(0,-36,134,5,DARK)
 		box(0,-38,134,2,WHITE)
 	draw_set_transform(Vector2.ZERO)
-	label("RUSH",501,10,DARK)
+	label("RUSH",501,10,DARK,center.x)
 
 func car(p: Vector2, sprite: Texture2D, angle: float = 0.0) -> void:
 	# Only the artwork turns. Collision checks stay in road coordinates.
@@ -354,11 +467,14 @@ func menu() -> void:
 	var top := hud_shift*.7
 	draw_set_transform(top)
 	box(0,0,480,59,Color("090c27d4"))
-	label("BEST   %06d"%best,38,19,WHITE,111)
-	token(Vector2(352,30),false,top)
-	label("%03d"%profile.wallet,38,21,GOLD,403)
-	for x in [226,236,246]:
-		poly([x,39,x+6,20,x+11,20,x+5,39],CYAN)
+	if editing:
+		label("BEST  %06d"%best,38,19,WHITE,100)
+	else:
+		label("SIGN IN" if profile.driver.is_empty() else profile.driver.left(11),37,17,CYAN,82)
+		label("LV %02d"%profile.level(),37,18,WHITE,203)
+		label("MUTED" if muted else "AUDIO",37,14,SUB,433)
+	token(Vector2(288,30),false,top)
+	label("%03d"%profile.wallet,38,20,GOLD,343)
 	draw_set_transform(Vector2.ZERO)
 	if editing:
 		box(-position.x,-position.y,get_viewport_rect().size.x,get_viewport_rect().size.y,Color("08082088"))
@@ -393,10 +509,74 @@ func menu() -> void:
 			var x: int = 240+side*(169+i*12)
 			draw_line(Vector2(x,206),Vector2(x+8,180),PINK,5)
 	hero(tint)
-	box(45,554,390,45,Color("090c27d9"))
-	label("A / D    ·    ARROWS    ·    HOLD LEFT OR RIGHT",582,15,SUB)
-	button("PLAY","GARAGE")
+	for i in 2:
+		var x := 44+i*200
+		box(x,548,192,55,Color("0b102cf5"))
+		box(x,548,192,2,CYAN if i==0 else PINK)
+		label("TRACK   >" if i==0 else "MODE   >",566,12,SUB,x+96)
+		label(TRACKS[district] if i==0 else RULES.NAMES[rules.kind],591,19,WHITE,x+96)
+	button("PLAY","")
+	box(91,702,298,60,Color("0a0924"))
+	for i in 2:
+		var x := 44+i*200
+		box(x,704,192,54,Color("201d43"))
+		label("GARAGE" if i==0 else "MISSIONS",738,18,WHITE,x+96)
+	if profile.saved:
+		label("A / D   OR HOLD SIDES    ·    SPACE TO BOOST" if rules.kind==0 else RULES.HINT[rules.kind],787,14,SUB)
 
+func mission_panel() -> void:
+	box(-position.x,-position.y,get_viewport_rect().size.x,get_viewport_rect().size.y,Color("070920ed"))
+	label("DRIVER   /   LV %02d"%profile.level(),82,35)
+	box(52,110,376,8,Color("39315f"))
+	box(52,110,376*(profile.xp%500)/500.0,8,CYAN)
+	label("%d / 500 XP     ·     BEST  %06d"%[profile.xp%500,best],150,17,SUB)
+	var id := profile.day%3
+	label("DAILY    /    +200 XP",212,22,GOLD)
+	label(PROFILE.GOALS[id],253,29)
+	label("%d / %d    ·    RESETS AT 00:00 UTC"%[profile.daily,PROFILE.TARGETS[id]],286,16,SUB)
+	label("ACHIEVEMENTS    /    +50 XP",346,19,CYAN)
+	for i in PROFILE.BADGES.size():
+		var earned := bool(profile.awards & (1<<i))
+		var y := 366+i*45
+		box(44,y,392,42,Color("171837"))
+		label(PROFILE.BADGES[i],y+28,17,WHITE,176)
+		label("DONE" if earned else "OPEN",y+28,15,GOLD if earned else SUB,370)
+	button("BACK","")
+	label("1 M = 1 XP    /    500 XP PER LEVEL",737,14,SUB)
+
+func opponents(player: Vector2) -> void:
+	if rules.kind==RULES.Kind.RIVAL:
+		var y := rules.rival_y(metres)
+		if y>-60 and y<880+position.y:
+			var p := Vector2(rules.rival_x,y)
+			draw_texture_rect(paints[1],Rect2(p-Vector2(28,48),Vector2(56,96)),false,Color(1,1,1,.67))
+			label("AI",y-52,15,WHITE,p.x)
+	elif rules.kind==RULES.Kind.CHASE:
+		var pos := Vector2(rules.police_x,728-rules.heat*.34)
+		draw_texture_rect(PLAYER,Rect2(pos-Vector2(28,48),Vector2(56,96)),false,Color(.5,.54,.76))
+		for i in 2:
+			var c := PINK if i==0 else CYAN
+			var light := pos+Vector2(i*18-9,-14)
+			draw_circle(light,25,Color(c,.18+.1*sin(elapsed*9+i*PI)))
+			box(light.x-8,light.y-4,16,8,c)
+	if nitro>0:
+		for i in 14:
+			var x := 45+posmod(i*67,390)
+			var y := fmod(elapsed*970+i*43,800)
+			box(x,y,2,60,Color(CYAN,.27))
+		for side in [-1,1]:
+			var x: float = player.x+side*13
+			poly([x-7,player.y+38,x+7,player.y+38,x,player.y+98+12*sin(elapsed*41)],CYAN)
+			poly([x-4,player.y+38,x+4,player.y+38,x,player.y+71],WHITE)
+
+func race_info() -> void:
+	if rules.kind!=0:
+		box(40,114,400,25,Color("090c27ee"))
+		if rules.kind==RULES.Kind.CHASE:
+			box(40,114,4*rules.heat,25,Color("a82455"))
+			label("HEAT %d%%    /    EVADE %ds"%[int(rules.heat),maxi(0,ceili(35-elapsed))],132,15)
+		else:
+			label("600 M     /     AI   %d M     /     YOU   %d M"%[int(rules.distance),int(metres)],132,15)
 func hud() -> void:
 	box(0,-position.y,480,position.y+88,DARK)
 	box(0,87,480,2,Color("443968"))
@@ -412,7 +592,7 @@ func hud() -> void:
 	for x in [419,432]:
 		box(x,33,7,23,WHITE)
 	box(40,89,400,25,Color("090c27dd"))
-	label("%d KM/H"%int((250+stage_index()*50)*.36),107,14,WHITE,98)
+	label("%d KM/H"%int((250+stage_index()*50)*.36*(1.5 if nitro>0 else 1.0)),107,14,WHITE,98)
 	if notice>0:
 		label(message,107,15,GOLD)
 	if shield>0:
@@ -426,7 +606,10 @@ func stage_index() -> int:
 func results() -> void:
 	var paused := mode == Mode.PAUSED
 	box(-position.x,-position.y,get_viewport_rect().size.x,get_viewport_rect().size.y,Color("06071ae3"))
-	label("PAUSED" if paused else "CRASH!",204,77,CYAN if paused else PINK)
+	var title := "PAUSED" if paused else ("CRASH!" if rules.result.is_empty() else rules.result)
+	label(title,204,68,CYAN if paused or title in ["VICTORY","ESCAPED"] else PINK)
+	if not paused:
+		label("LV %d   /   +%d XP"%[profile.level(),int(metres)+profile.bonus],107,19,CYAN)
 	label("NEW BEST" if record and not paused else "SCORE",263,19,GOLD)
 	label("%06d"%score(),335,67)
 	label("BEST   %06d"%best,374,19,SUB)
@@ -440,6 +623,9 @@ func results() -> void:
 	button("RESUME" if paused else "RETRY","END RUN" if paused else "MENU")
 
 func _draw() -> void:
+	if mode==Mode.MISSIONS:
+		mission_panel()
+		return
 	if mode in [Mode.MENU, Mode.GARAGE]:
 		menu()
 		return
@@ -449,13 +635,18 @@ func _draw() -> void:
 		token(p,true)
 	for p in traffic:
 		car(p,AMBER if p.x<240 else RED)
-	var player := Vector2(car_x,692)
+	var player := Vector2(car_x,player_y)
+	opponents(player)
 	car(player,paints[profile.paint],tilt)
 	if shield>0:
 		draw_circle(player,55,Color(CYAN,.12))
 		draw_arc(player,55,-PI/2,TAU*shield/10-PI/2,72,CYAN,3,true)
 	draw_set_transform(hud_shift)
 	hud()
+	race_info()
 	draw_set_transform(Vector2.ZERO)
+	draw_rect(BOOST,Color("0b1135df"))
+	box(148,791,184*(nitro/2.5 if nitro>0 else charge/100),4,CYAN)
+	label("BOOST" if nitro>0 else ("NITRO" if charge>=100 else "NITRO %d%%"%int(charge)),777,18,CYAN if charge>=100 or nitro>0 else SUB)
 	if mode != Mode.RACING:
 		results()

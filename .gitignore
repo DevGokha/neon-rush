@@ -3,3 +3,5 @@ build/
 export_credentials.cfg
 .tools/
 *.blend[0-9]*
+.private/
+__pycache__/

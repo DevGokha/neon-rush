@@ -14,17 +14,35 @@ Each whole metre earns one point. Coins add 50 points each. Each pass adds 20 po
 
 Coins also go into your wallet once per finished run. Arctic is free. Ultraviolet, Volt and Bubblegum cost 5, 12 and 20 coins. Once unlocked, a paint can be equipped again for free. Changing paint is cosmetic.
 
-Best score, wallet, owned paints and active paint are saved in browser storage for the current site when available. Previous best scores are retained. Closing an unfinished run loses its unbanked coins. GitHub stores the source code. Player progress stays on the current browser.
+## Midnight Circuit
+
+Tap Track (T) to cycle between Neon City, Canyon and Tidal Bay. Tap Mode (C) to switch races. Press Space or tap Nitro for a 2.5-second 50% boost. It recharges in eight seconds. M or Audio toggles both engine and music.
+
+- Endless rewards surviving as far as possible.
+- Chase lasts 35 seconds. Change lanes to break the patrol car’s line of pursuit. Boost to reduce heat. Full heat ends the run.
+- Rival is a 600 m sprint. The purple AI ghost steers around traffic and slows for obstacles. You can pass through the ghost.
+
+Open Missions (L) for levels and achievements. Runs award 1 XP per metre, plus 50 XP for each first achievement. Every 500 XP earns a level. The daily goal rotates between distance, coins and passes at midnight UTC and pays 200 XP once. The game uses the device clock and credits progress when you end a run.
+
+## Sign-in and sync
+
+Guests keep their progress in browser storage on this site when available. Sign In → Create account copies the current guest profile into a new cloud account. Choose a unique password of at least 12 characters and save it in your password manager. There is no password recovery. Sign in on the same preview URL on your next device. Tap the driver name to sign out.
+
+Finishing a race or choosing End Run saves progress. Garage purchases and paint changes also sync. Wait for Saving to clear before switching devices. Refresh an already-open second device to fetch updates. Simultaneous edits do not merge. If a newer save exists, reload to keep the newer server version. An unfinished run is not transferred.
+
+The private preview runs web/server.py behind the cloud HTTPS gateway. Accounts, salted password hashes, session hashes and progress live in .private/profiles.sqlite outside the served folder and Git. Sessions last 30 days. A separate checkout has a separate database. Back up that database privately before replacing the environment. This is a private prototype with client-reported scores and a shared sign-in rate limit. Keep it behind private access. Run `python3 web/test_server.py` to test synchronization with temporary accounts.
 
 ## Continue from another computer
 
 Sign in to GitHub with access to this private repository. Open **Code → Codespaces** and use an existing codespace or create one if your account has available quota. In a Linux x86-64 terminal run `./web.sh`. Keep forwarded port 3000 private and open it from the Ports panel. Save changes with Git commits and push them so other workspaces can fetch them.
 
-The script needs Bash, curl, unzip, timeout and Python 3. It downloads the pinned Linux editor and matching export templates on first use (about 1.3 GB), imports assets, runs isolated headless race checks, exports Web and serves only the build directory. Stop with Ctrl+C and rerun after edits. Generated files stay out of Git.
+The script needs Bash, curl, unzip, timeout and Python 3. It downloads the pinned Linux editor and matching export templates on first use (about 1.3 GB), imports assets, runs isolated headless race checks, exports Web and starts the account API alongside the exported game. Stop with Ctrl+C and rerun after edits. Generated files stay out of Git.
 
-For visual editing, import `project.godot` in Godot 4.4.1 and run Race.tscn. Race.gd manages gameplay and input. City.gd draws the skyline. Highway.gdshader draws the scrolling road and parallax city. Profile.gd handles saves and garage purchases. The game uses pre-rendered Blender cars and single-car waves. Audio, mobile packages and online score sync are outside this prototype.
+For visual editing, import `project.godot` in Godot 4.4.1 and run Race.tscn. Race.gd manages gameplay and input. City.gd draws the skyline. Highway.gdshader draws the scrolling road and parallax city. Profile.gd handles saves and garage purchases. The game uses pre-rendered Blender cars and single-car waves. Pursuit.gd controls the patrol and rival. The web export uses web/shell.html for its opening animation and account dialog. Native runs use local profiles. No Android package is included.
 
 ## Credits
+
+Engine and background loops generated for Neon Rush using Sound.
 
 [Godot Engine and third-party licenses](https://godotengine.org/license/). Exo 2 by the Exo 2 Project Authors is distributed under the [SIL Open Font License](fonts/OFL.txt).
 

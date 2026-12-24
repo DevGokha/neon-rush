@@ -91,5 +91,47 @@ func run() -> void:
 	var restored := profile_type.new()
 	assert(restored.owns(1) and restored.paint==1 and restored.wallet==0)
 	assert(restored.best==2330)
-	print("Race and profile checks passed")
+	game.start()
+	game.boost()
+	game._physics_process(.1)
+	assert(game.used and game.charge==0 and game.nitro>0)
+	assert(is_equal_approx(game.metres,3.75))
+	game.pause_run()
+	var remaining := game.nitro
+	game._physics_process(1)
+	assert(game.nitro==remaining)
+	game.start()
+	assert(game.charge==100 and game.nitro==0 and not game.used)
+	game.rules.kind = game.RULES.Kind.CHASE
+	game.start()
+	game.rules.police_x = game.car_x
+	game.rules.heat = 99
+	game._physics_process(.1)
+	assert(game.rules.result=="BUSTED")
+	game.start()
+	game.elapsed = 34.95
+	game._physics_process(.1)
+	assert(game.rules.result=="ESCAPED")
+	game.rules.kind = game.RULES.Kind.RIVAL
+	game.start()
+	game.traffic.assign([Vector2(290,500)])
+	game._physics_process(.1)
+	assert(game.rules.rival_x!=290)
+	game.metres = 599
+	game._physics_process(.1)
+	assert(game.rules.result=="VICTORY")
+	game.start()
+	game.rules.distance = 599
+	game._physics_process(.1)
+	assert(game.rules.result=="OUTRUN")
+	restored.refresh_day()
+	restored.daily = 0
+	restored.awards = 31
+	restored.reward(700,8,14,1,true,true,true)
+	assert(restored.bonus==200)
+	restored.reward(700,8,14,1,true,true,true)
+	assert(restored.bonus==0)
+	restored.refresh_day(restored.day+1)
+	assert(restored.daily==0)
+	print("Race, pursuit, progression and profile checks passed")
 	quit()

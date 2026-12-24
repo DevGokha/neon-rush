@@ -20,4 +20,4 @@ fi
 "$HOME/$engine" --headless --import
 timeout 30 "$HOME/$engine" --headless --script test.gd
 "$HOME/$engine" --headless --export-release Web build/index.html
-exec python3 -m http.server 3000 --bind 0.0.0.0 --directory build
+exec python3 web/server.py

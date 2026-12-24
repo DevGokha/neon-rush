@@ -2,6 +2,8 @@ config_version=5
 
 [application]
 config/name="Neon Rush"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.02,0.02,0.08,1)
 run/main_scene="res://Race.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 
