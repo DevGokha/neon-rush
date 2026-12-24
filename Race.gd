@@ -7,11 +7,15 @@ const DARK := Color("090c27")
 const WHITE := Color("f4faff")
 const FONT := preload("res://fonts/Exo.ttf")
 const CITY := preload("res://City.gd")
+const PLAYER := preload("res://cars/cyan.png")
+const RED := preload("res://cars/red.png")
+const AMBER := preload("res://cars/amber.png")
 const INTERVALS := [1.5,1.2,1.0,.85,.7,.6]
 const BUTTON := Rect2(99,618,282,72)
 const PAUSE := Rect2(387,10,64,64)
 var mode := Mode.MENU
 var car_x := 190.0
+var tilt := 0.0
 var elapsed := 0.0
 var metres := 0.0
 var offset := 0.0
@@ -39,6 +43,7 @@ func start() -> void:
 	elapsed = 0
 	metres = 0
 	car_x = 190
+	tilt = 0
 	next_wave = 2
 	traffic.clear()
 	held.clear()
@@ -96,7 +101,9 @@ func _physics_process(delta: float) -> void:
 	axis += int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A))
 	for direction in held.values():
 		axis += direction
+	var previous_x := car_x
 	car_x = clampf(car_x+clampf(axis,-1,1)*300*delta,64,416)
+	tilt = move_toward(tilt, signf(car_x-previous_x)*.09, delta*.75)
 	elapsed += delta
 	var stage := mini(4,int(elapsed/30)) if elapsed<180 else 5
 	var step := (250+stage*50)*delta
@@ -175,19 +182,22 @@ func button(title: String) -> void:
 	poly([131,644,146,654,131,664],DARK)
 	label(title,666,34,DARK)
 
-func car(p: Vector2,c: Color) -> void:
-	draw_set_transform(p)
-	box(-24,-34,48,74,Color("00001299"))
-	poly([-17,-42,17,-42,22,-32,22,38,18,42,-18,42,-22,38,-22,-32],c)
-	box(-19,-32,38,61,c.darkened(.26))
-	poly([-19,-19,19,-19,15,-4,-15,-4],DARK)
-	poly([-15,12,15,12,18,26,-18,26],DARK)
-	box(-15,-3,30,14,c)
-	for x in [-18,7]:
-		box(x,-40,11,5,WHITE)
-		box(x,34,11,6,PINK)
-		box(x,35,11,2,WHITE)
-	box(-15,29,30,3,DARK)
+func car(p: Vector2, sprite: Texture2D, angle: float = 0.0) -> void:
+	# Only the artwork turns. Collision checks stay in road coordinates.
+	draw_set_transform(p,angle)
+	var rect := Rect2(-28,-48,56,96)
+	draw_texture_rect(sprite,Rect2(-26,-43,56,96),false,Color(0,0,.05,.72))
+	if sprite == PLAYER:
+		for i in range(6):
+			draw_set_transform(p,angle,Vector2(1,1.65))
+			draw_circle(Vector2.ZERO,34-i*2,Color(0,.88,1,.055))
+		draw_set_transform(p,angle)
+		for side in [-1,1]:
+			for i in range(5):
+				var w := 19-i*3
+				var x: int = side*13
+				poly([x-5,-36,x-w,-109,x+w,-109,x+5,-36],Color(.45,.92,1,.032))
+	draw_texture_rect(sprite,rect,false)
 	draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:
@@ -204,8 +214,8 @@ func _draw() -> void:
 		for i in range(-12,22):
 			box(x-7,i*80+offset,18,32,PINK)
 	for p in traffic:
-		car(p,Color("ffaf3b") if p.x<240 else Color("ff524a"))
-	car(Vector2(car_x,692),CYAN)
+		car(p,AMBER if p.x<240 else RED)
+	car(Vector2(car_x,692),PLAYER,tilt)
 	box(0,0,480,82,DARK)
 	label("DISTANCE",29,14,CYAN,105)
 	label("%d M"%int(metres),62,26,WHITE,105)

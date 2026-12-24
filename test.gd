@@ -8,6 +8,17 @@ func run() -> void:
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.start()
+	for fps in [30,60,120]:
+		game.held[0] = 1
+		for frame in fps:
+			game._physics_process(1.0/fps)
+		assert(game.car_x == 416)
+		assert(game.tilt == 0)
+		game.held[0] = -1
+		game._physics_process(1.0/fps)
+		assert(game.tilt < 0)
+		game.start()
+		assert(game.tilt == 0 and game.held.is_empty())
 	game.rng.seed = 22
 	for i in 119:
 		game._physics_process(1.0/60)
