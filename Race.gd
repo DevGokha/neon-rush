@@ -318,20 +318,20 @@ func car(p: Vector2, sprite: Texture2D, angle: float = 0.0) -> void:
 	draw_texture_rect(sprite,rect,false)
 	draw_set_transform(Vector2.ZERO)
 
-func token(p: Vector2, blue: bool = false) -> void:
+func token(p: Vector2, blue: bool = false, base := Vector2.ZERO) -> void:
 	var tint := CYAN if blue else GOLD
 	for i in 4:
 		draw_circle(p,26-i*3,Color(tint,.09))
 	draw_circle(p,15,DARK)
 	draw_arc(p,14,0,TAU,32,tint,2,true)
-	draw_set_transform(p)
+	draw_set_transform(p+base)
 	if blue:
 		poly([-9,-6,0,-10,9,-6,7,4,0,11,-7,4],CYAN)
 		poly([0,-7,6,-4,4,3,0,7],Color("0784bd"))
 	else:
 		poly([0,-10,8,0,0,10,-8,0],GOLD)
 		poly([0,-5,4,0,0,5,-4,0],Color("e8811a"))
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform(base)
 
 func button(title: String, second: String, enabled := true) -> void:
 	var accent := CYAN if enabled else SUB
@@ -355,7 +355,7 @@ func menu() -> void:
 	draw_set_transform(top)
 	box(0,0,480,59,Color("090c27d4"))
 	label("BEST   %06d"%best,38,19,WHITE,111)
-	token(Vector2(352,30))
+	token(Vector2(352,30),false,top)
 	label("%03d"%profile.wallet,38,21,GOLD,403)
 	for x in [226,236,246]:
 		poly([x,39,x+6,20,x+11,20,x+5,39],CYAN)
@@ -406,7 +406,7 @@ func hud() -> void:
 	label("%d M"%int(metres),64,25,WHITE,73)
 	label("SCORE",30,14,SUB,215)
 	label("%06d"%score(),64,25,CYAN,215)
-	token(Vector2(336,26))
+	token(Vector2(336,26),false,hud_shift)
 	label("%02d"%coins,65,23,GOLD,336)
 	draw_rect(Rect2(402,17,54,54),Color("232044"))
 	for x in [419,432]:
